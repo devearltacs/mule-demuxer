@@ -1,0 +1,6 @@
+job_status.json
+.DS_Store
+
+__pycache__
+venv
+storage

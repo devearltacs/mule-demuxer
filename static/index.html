@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" class="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <title>MULE PRO | Demux Engine</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <style>
+            body {
+                background: #09090b;
+                font-family: sans-serif;
+                overflow: hidden;
+            }
+            .hidden {
+                display: none;
+            }
+        </style>
+    </head>
+    <body class="text-white flex items-center justify-center h-screen">
+        <div
+            class="w-full max-w-md p-10 bg-zinc-900 rounded-[2.5rem] border border-zinc-800 shadow-2xl"
+        >
+            <div class="mb-8 text-center">
+                <h1 class="text-3xl font-black italic uppercase italic">
+                    Mule <span id="mode-text" class="text-blue-500">Ready</span>
+                </h1>
+                <p
+                    id="file-name"
+                    class="text-zinc-500 text-[10px] font-bold mt-2 truncate uppercase"
+                >
+                    E:\Footages Ready
+                </p>
+            </div>
+            <div class="mb-10 text-center">
+                <span
+                    id="percent"
+                    class="text-8xl font-black text-blue-500 tabular-nums"
+                    >0%</span
+                >
+                <div
+                    class="h-1.5 w-full bg-zinc-800 rounded-full mt-4 overflow-hidden"
+                >
+                    <div
+                        id="bar"
+                        style="width: 0%"
+                        class="h-full bg-blue-500 transition-all duration-500"
+                    ></div>
+                </div>
+            </div>
+            <div id="upload-zone" class="space-y-4">
+                <input
+                    type="file"
+                    id="fileIn"
+                    class="block w-full text-xs text-zinc-500 file:bg-zinc-800 file:text-white file:border-0 file:px-4 file:py-2 file:rounded-lg"
+                />
+                <button
+                    onclick="start()"
+                    class="w-full py-4 bg-blue-600 font-bold rounded-xl hover:bg-blue-500 transition-all uppercase text-xs"
+                >
+                    Start Session
+                </button>
+            </div>
+            <div id="process-zone" class="hidden">
+                <button
+                    onclick="cancelTask()"
+                    class="w-full py-4 bg-red-600/10 text-red-500 border border-red-600/30 font-bold rounded-xl hover:bg-red-600 transition-all uppercase text-xs"
+                >
+                    Cancel
+                </button>
+            </div>
+            <div id="complete-zone" class="hidden flex flex-col gap-3">
+                <button
+                    onclick="triggerDownload()"
+                    class="w-full py-4 bg-green-600 font-bold rounded-xl hover:bg-green-500 transition-all uppercase text-xs"
+                >
+                    Download ZIP
+                </button>
+                <button
+                    id="resetBtn"
+                    onclick="resetSetup()"
+                    class="w-full py-4 bg-zinc-800 text-zinc-400 font-bold rounded-xl hover:bg-zinc-700 transition-all uppercase text-xs"
+                >
+                    Reset Setup
+                </button>
+            </div>
+        </div>
+        <script>
+            async function checkStatus() {
+                const res = await fetch("/status?t=" + Date.now());
+                const data = await res.json();
+                const pText = document.getElementById("percent");
+                const bar = document.getElementById("bar");
+                if (
+                    data.status === "uploading" ||
+                    data.status === "processing"
+                ) {
+                    showZone("process");
+                    pText.innerText = Math.floor(data.percent) + "%";
+                    bar.style.width = data.percent + "%";
+                    document.getElementById("file-name").innerText = data.file;
+                } else if (data.status === "complete") {
+                    showZone("complete");
+                    pText.innerText = "100%";
+                    bar.style.width = "100%";
+                } else {
+                    showZone("upload");
+                }
+            }
+            function showZone(zone) {
+                document
+                    .getElementById("upload-zone")
+                    .classList.toggle("hidden", zone !== "upload");
+                document
+                    .getElementById("process-zone")
+                    .classList.toggle("hidden", zone !== "process");
+                document
+                    .getElementById("complete-zone")
+                    .classList.toggle("hidden", zone !== "complete");
+            }
+            function triggerDownload() {
+                const a = document.createElement("a");
+                a.href = "/zip?t=" + Date.now();
+                a.download = "";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+            async function resetSetup() {
+                document.getElementById("resetBtn").innerText = "CLEANING...";
+                await new Promise((r) => setTimeout(r, 600));
+                await fetch("/cleanup");
+                window.location.reload();
+            }
+            function start() {
+                const file = document.getElementById("fileIn").files[0];
+                if (!file) return;
+                const xhr = new XMLHttpRequest();
+                xhr.open("POST", "/upload");
+                xhr.setRequestHeader("x-filename", file.name);
+                xhr.send(file);
+            }
+            async function cancelTask() {
+                if (confirm("Abort?")) {
+                    await fetch("/cancel");
+                    resetSetup();
+                }
+            }
+            setInterval(checkStatus, 1000);
+        </script>
+    </body>
+</html>
