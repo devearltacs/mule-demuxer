@@ -1,150 +1,243 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html class="bg-[#050608] text-gray-300 font-mono">
     <head>
-        <meta charset="UTF-8" />
-        <title>MULE PRO | Demux Engine</title>
+        <title>MULE V15 // FINAL BUILD</title>
         <script src="https://cdn.tailwindcss.com"></script>
-        <style>
-            body {
-                background: #09090b;
-                font-family: sans-serif;
-                overflow: hidden;
-            }
-            .hidden {
-                display: none;
-            }
-        </style>
     </head>
-    <body class="text-white flex items-center justify-center h-screen">
+    <body class="flex h-screen overflow-hidden">
         <div
-            class="w-full max-w-md p-10 bg-zinc-900 rounded-[2.5rem] border border-zinc-800 shadow-2xl"
+            class="w-80 bg-[#0d0f14] border-r border-white/5 p-8 flex flex-col shadow-2xl"
         >
-            <div class="mb-8 text-center">
-                <h1 class="text-3xl font-black italic uppercase italic">
-                    Mule <span id="mode-text" class="text-blue-500">Ready</span>
-                </h1>
-                <p
-                    id="file-name"
-                    class="text-zinc-500 text-[10px] font-bold mt-2 truncate uppercase"
+            <h1
+                class="text-xl font-black text-white italic mb-10 tracking-widest"
+            >
+                MULE_V15
+            </h1>
+            <div class="space-y-6">
+                <button
+                    onclick="document.getElementById('fileIn').click()"
+                    class="w-full py-4 bg-cyan-600 text-black font-black rounded hover:bg-cyan-400 transition uppercase text-xs"
                 >
-                    E:\Footages Ready
-                </p>
-            </div>
-            <div class="mb-10 text-center">
-                <span
-                    id="percent"
-                    class="text-8xl font-black text-blue-500 tabular-nums"
-                    >0%</span
-                >
-                <div
-                    class="h-1.5 w-full bg-zinc-800 rounded-full mt-4 overflow-hidden"
-                >
-                    <div
-                        id="bar"
-                        style="width: 0%"
-                        class="h-full bg-blue-500 transition-all duration-500"
-                    ></div>
-                </div>
-            </div>
-            <div id="upload-zone" class="space-y-4">
+                    Upload Source
+                </button>
                 <input
                     type="file"
                     id="fileIn"
-                    class="block w-full text-xs text-zinc-500 file:bg-zinc-800 file:text-white file:border-0 file:px-4 file:py-2 file:rounded-lg"
+                    class="hidden"
+                    multiple
+                    onchange="handleUpload()"
                 />
+
+                <div class="pt-6 border-t border-white/5">
+                    <label
+                        class="text-[10px] text-gray-500 block mb-2 uppercase"
+                        >Editor Preset</label
+                    >
+                    <select
+                        id="editor"
+                        class="w-full bg-black border border-white/10 p-3 rounded text-xs outline-none focus:border-cyan-500 text-white"
+                    >
+                        <option>Default</option>
+                        <option>DaVinci Resolve</option>
+                        <option>Adobe Premiere</option>
+                    </select>
+                </div>
+
                 <button
-                    onclick="start()"
-                    class="w-full py-4 bg-blue-600 font-bold rounded-xl hover:bg-blue-500 transition-all uppercase text-xs"
+                    onclick="processSelected()"
+                    id="processBtn"
+                    class="w-full py-4 bg-green-600 text-black font-black rounded opacity-50 cursor-not-allowed uppercase text-xs"
+                    disabled
                 >
-                    Start Session
+                    Master Render
+                </button>
+
+                <button
+                    onclick="resetSystem()"
+                    class="w-full py-2 text-[10px] text-red-500/40 hover:text-red-500 transition border border-red-500/10 hover:border-red-500/40 rounded uppercase"
+                >
+                    Reset System
                 </button>
             </div>
-            <div id="process-zone" class="hidden">
-                <button
-                    onclick="cancelTask()"
-                    class="w-full py-4 bg-red-600/10 text-red-500 border border-red-600/30 font-bold rounded-xl hover:bg-red-600 transition-all uppercase text-xs"
-                >
-                    Cancel
-                </button>
-            </div>
-            <div id="complete-zone" class="hidden flex flex-col gap-3">
-                <button
-                    onclick="triggerDownload()"
-                    class="w-full py-4 bg-green-600 font-bold rounded-xl hover:bg-green-500 transition-all uppercase text-xs"
-                >
-                    Download ZIP
-                </button>
-                <button
-                    id="resetBtn"
-                    onclick="resetSetup()"
-                    class="w-full py-4 bg-zinc-800 text-zinc-400 font-bold rounded-xl hover:bg-zinc-700 transition-all uppercase text-xs"
-                >
-                    Reset Setup
-                </button>
+            <div
+                id="statusMsg"
+                class="mt-auto p-4 bg-white/5 rounded border border-white/5 text-[10px] min-h-[60px]"
+            >
+                System Ready
             </div>
         </div>
+
+        <div class="flex-1 p-12 overflow-y-auto">
+            <div class="flex justify-between items-center mb-10">
+                <h2 class="text-xs uppercase tracking-[0.3em] text-gray-600">
+                    File Registry
+                </h2>
+                <div class="flex space-x-6 text-[10px]">
+                    <button
+                        onclick="selectAll(true)"
+                        class="hover:text-cyan-400"
+                    >
+                        Select All
+                    </button>
+                    <button
+                        onclick="selectAll(false)"
+                        class="hover:text-cyan-400"
+                    >
+                        Unselect All
+                    </button>
+                </div>
+            </div>
+
+            <table class="w-full text-left">
+                <thead>
+                    <tr
+                        class="text-[10px] text-gray-600 uppercase border-b border-white/5"
+                    >
+                        <th class="pb-4 w-10"></th>
+                        <th
+                            class="pb-4 cursor-pointer hover:text-white"
+                            onclick="resort('filename')"
+                        >
+                            Filename
+                        </th>
+                        <th
+                            class="pb-4 text-center cursor-pointer hover:text-white"
+                            onclick="resort('size')"
+                        >
+                            Size
+                        </th>
+                        <th class="pb-4 text-center">Tracks</th>
+                        <th class="pb-4 text-right">Status / Progress</th>
+                    </tr>
+                </thead>
+                <tbody id="fileTable"></tbody>
+            </table>
+        </div>
+
         <script>
-            async function checkStatus() {
-                const res = await fetch("/status?t=" + Date.now());
-                const data = await res.json();
-                const pText = document.getElementById("percent");
-                const bar = document.getElementById("bar");
-                if (
-                    data.status === "uploading" ||
-                    data.status === "processing"
-                ) {
-                    showZone("process");
-                    pText.innerText = Math.floor(data.percent) + "%";
-                    bar.style.width = data.percent + "%";
-                    document.getElementById("file-name").innerText = data.file;
-                } else if (data.status === "complete") {
-                    showZone("complete");
-                    pText.innerText = "100%";
-                    bar.style.width = "100%";
+            let fileData = [];
+            let sortDir = 1;
+
+            async function refresh() {
+                const r = await fetch("/files");
+                fileData = await r.json();
+                render();
+            }
+
+            async function handleUpload() {
+                const files = Array.from(
+                    document.getElementById("fileIn").files,
+                );
+                const statusMsg = document.getElementById("statusMsg");
+                for (let f of files) {
+                    const fd = new FormData();
+                    fd.append("file", f);
+                    const xhr = new XMLHttpRequest();
+                    xhr.upload.onprogress = (e) => {
+                        const pct = Math.round((e.loaded / e.total) * 100);
+                        statusMsg.innerHTML = `<div class="space-y-1"><div>UPLOAD: ${pct}%</div><div class="w-full bg-white/10 h-1"><div class="bg-cyan-500 h-full" style="width:${pct}%"></div></div></div>`;
+                    };
+                    xhr.onload = () => refresh();
+                    xhr.open("POST", "/upload", false); // Sync for batch
+                    xhr.send(fd);
+                }
+                statusMsg.innerText = "Upload Done";
+            }
+
+            function render() {
+                const body = document.getElementById("fileTable");
+                body.innerHTML = fileData
+                    .map(
+                        (f) => `
+                <tr class="border-b border-white/5 hover:bg-white/[0.01]">
+                    <td class="py-5"><input type="checkbox" class="f-check" value="${f.id}" checked onchange="updateBtn()"></td>
+                    <td class="py-5 text-sm text-gray-300 font-bold">${f.filename}</td>
+                    <td class="py-5 text-[11px] text-gray-600 text-center">${(f.size / 1024 / 1024).toFixed(1)} MB</td>
+                    <td class="py-5 text-center text-xs text-cyan-600 font-bold">${f.v_tracks}</td>
+                    <td class="py-5 text-right" id="status-${f.id}">
+                        ${f.download ? `<a href="${f.download}" class="text-[10px] bg-green-500/10 text-green-500 border border-green-500/20 px-3 py-1 rounded hover:bg-green-500 hover:text-black transition">DOWNLOAD ZIP</a>` : `<span class="text-[10px] text-gray-700 uppercase">${f.status}</span>`}
+                    </td>
+                </tr>`,
+                    )
+                    .join("");
+                updateBtn();
+            }
+
+            async function processSelected() {
+                const ids = Array.from(
+                    document.querySelectorAll(".f-check:checked"),
+                ).map((el) => el.value);
+                const editor = document.getElementById("editor").value;
+
+                const response = await fetch("/process", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" }, // CRITICAL
+                    body: JSON.stringify({ ids, editor }),
+                });
+
+                if (response.ok) {
+                    console.log("Process started...");
+                    poll(); // Start progress bar loop
+                }
+            }
+
+            async function poll() {
+                const pr = await fetch("/progress");
+                const live = await pr.json();
+                const fr = await fetch("/files");
+                fileData = await fr.json();
+
+                fileData.forEach((f) => {
+                    const cell = document.getElementById(`status-${f.id}`);
+                    if (!cell) return;
+                    if (f.status === "Processing" && live[f.id] !== undefined) {
+                        cell.innerHTML = `<div class="w-32 ml-auto"><div class="flex justify-between text-[9px] text-cyan-500 mb-1 italic"><span>BAKING</span><span>${live[f.id]}%</span></div><div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden"><div class="bg-cyan-500 h-full transition-all duration-300" style="width: ${live[f.id]}%"></div></div></div>`;
+                    } else if (f.status === "Done") {
+                        cell.innerHTML = `<a href="${f.download}" class="text-[10px] bg-green-500/10 text-green-500 border border-green-500/20 px-3 py-1 rounded hover:bg-green-500 hover:text-black transition uppercase">Download Zip</a>`;
+                    }
+                });
+
+                if (fileData.some((f) => f.status === "Processing"))
+                    setTimeout(poll, 800);
+            }
+
+            async function resetSystem() {
+                if (confirm("Wipe all data?")) {
+                    await fetch("/reset", { method: "POST" });
+                    location.reload();
+                }
+            }
+
+            function updateBtn() {
+                const checkedBoxes =
+                    document.querySelectorAll(".f-check:checked");
+                const btn = document.getElementById("processBtn");
+
+                if (checkedBoxes.length > 0) {
+                    btn.disabled = false;
+                    btn.style.opacity = "1";
+                    btn.style.cursor = "pointer";
+                    btn.classList.add("bg-green-600", "hover:bg-green-400");
                 } else {
-                    showZone("upload");
+                    btn.disabled = true;
+                    btn.style.opacity = "0.5";
+                    btn.style.cursor = "not-allowed";
+                    btn.classList.remove("bg-green-600", "hover:bg-green-400");
                 }
             }
-            function showZone(zone) {
+
+            function resort(k) {
+                sortDir *= -1;
+                fileData.sort((a, b) => (a[k] > b[k] ? sortDir : -sortDir));
+                render();
+            }
+            function selectAll(v) {
                 document
-                    .getElementById("upload-zone")
-                    .classList.toggle("hidden", zone !== "upload");
-                document
-                    .getElementById("process-zone")
-                    .classList.toggle("hidden", zone !== "process");
-                document
-                    .getElementById("complete-zone")
-                    .classList.toggle("hidden", zone !== "complete");
+                    .querySelectorAll(".f-check")
+                    .forEach((e) => (e.checked = v));
+                updateBtn();
             }
-            function triggerDownload() {
-                const a = document.createElement("a");
-                a.href = "/zip?t=" + Date.now();
-                a.download = "";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-            }
-            async function resetSetup() {
-                document.getElementById("resetBtn").innerText = "CLEANING...";
-                await new Promise((r) => setTimeout(r, 600));
-                await fetch("/cleanup");
-                window.location.reload();
-            }
-            function start() {
-                const file = document.getElementById("fileIn").files[0];
-                if (!file) return;
-                const xhr = new XMLHttpRequest();
-                xhr.open("POST", "/upload");
-                xhr.setRequestHeader("x-filename", file.name);
-                xhr.send(file);
-            }
-            async function cancelTask() {
-                if (confirm("Abort?")) {
-                    await fetch("/cancel");
-                    resetSetup();
-                }
-            }
-            setInterval(checkStatus, 1000);
+            refresh();
         </script>
     </body>
 </html>

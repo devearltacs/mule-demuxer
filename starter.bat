@@ -17,7 +17,7 @@ if exist "storage\videos\UPLOADS\" (
 
 :: Dependencies
 echo [SYSTEM] Preparing environment...
-python -m pip install --quiet fastapi uvicorn
+python -m pip install --quiet fastapi uvicorn python-multipart
 
 :: Run
 echo [INFO] UI: http://127.0.0.1:8000
