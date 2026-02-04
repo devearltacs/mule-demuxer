@@ -4,3 +4,4 @@ job_status.json
 __pycache__
 venv
 storage
+logs
